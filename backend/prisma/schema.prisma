@@ -1,0 +1,57 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url = env("DATABASE_URL")
+}
+
+model User {
+  id          Int      @id @default(autoincrement())
+  loginId     String   @unique
+  email       String   @unique
+  password    String
+  isVerified  Boolean  @default(false)
+  hasVoted    Boolean  @default(false)
+  role        String   @default("user") // "admin" or "user"
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  votes       Vote[]
+}
+
+model OTP {
+  id        Int      @id @default(autoincrement())
+  email     String
+  code      String   // Hashed OTP code
+  type      String   // "signup", "login", or "reset"
+  attempts  Int      @default(0)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+}
+
+
+model Candidate {
+  id          Int      @id @default(autoincrement())
+  name        String
+  party       String
+  description String
+  area        String   // Election constituency/area
+  image       String   @default("")
+  isApproved  Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  votes       Vote[]
+}
+ 
+
+model Vote {
+  id          Int      @id @default(autoincrement())
+  user        User     @relation(fields: [userId], references: [id])
+  userId      Int      @unique
+  candidate   Candidate @relation(fields: [candidateId], references: [id])
+  candidateId Int
+  hashedVote  String   // SHA-256 hash + salt stored off-chain
+  blockchainTxHash String? // transaction hash from blockchain
+  createdAt   DateTime @default(now())
+}
+
